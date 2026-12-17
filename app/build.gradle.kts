@@ -43,12 +43,15 @@ android {
     buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: "fuwanime/fuwastream"}\"")
   }
 
+  val customDebugKeystore = file("${rootDir}/debug.keystore").takeIf { it.exists() }
   signingConfigs {
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    if (customDebugKeystore != null) {
+      create("debugConfig") {
+        storeFile = customDebugKeystore
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
     if (releaseKeystore != null && !releasePassword.isNullOrBlank()) {
       create("release") {
@@ -68,7 +71,7 @@ android {
       signingConfig = signingConfigs.findByName("release")
     }
     debug {
-      signingConfig = signingConfigs.getByName("debugConfig")
+      signingConfigs.findByName("debugConfig")?.let { signingConfig = it }
       applicationIdSuffix = ".debug"
       versionNameSuffix = "-debug"
     }

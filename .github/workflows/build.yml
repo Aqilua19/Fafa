@@ -83,7 +83,12 @@ jobs:
       - name: Build APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle testDebugUnitTest assembleRelease --stacktrace
+        run: |
+          if [ "$HAS_SIGNING" = "true" ]; then
+            gradle testDebugUnitTest assembleRelease --stacktrace
+          else
+            gradle testDebugUnitTest assembleDebug --stacktrace
+          fi
 
       - name: Verify release signing certificate
         # Forks sign with their own keystore; the pin guards the upstream key only.
@@ -105,10 +110,17 @@ jobs:
       - name: Rename artifacts
         run: |
           mkdir -p dist
-          for apk in app/build/outputs/apk/release/*.apk; do
-            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
-            cp "$apk" "dist/FuwaStream-${VERSION_NAME}-${abi}.apk"
-          done
+          if [ "$HAS_SIGNING" = "true" ]; then
+            for apk in app/build/outputs/apk/release/*.apk; do
+              abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+              cp "$apk" "dist/FuwaStream-${VERSION_NAME}-${abi}.apk"
+            done
+          else
+            for apk in app/build/outputs/apk/debug/*.apk; do
+              name=$(basename "$apk" .apk)
+              cp "$apk" "dist/FuwaStream-${VERSION_NAME}-${name#app-}.apk"
+            done
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
